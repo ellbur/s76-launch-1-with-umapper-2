@@ -16,6 +16,11 @@
  */
 
 #include QMK_KEYBOARD_H
+#include "process_action_remap.h"
+
+enum custom_keycodes {
+    UMAPPER_TOG = SAFE_RANGE,  // Turn umapper remapping on or off
+};
 #define ______ KC_TRNS
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
@@ -63,7 +68,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 |PRINT SCREEN|        |        |        |        |        |  HOME  |  PGDN  |  PGUP  |  END   |        |        |        |        ||  DOWN  |
 |____________|________|________|________|________|________|________|________|________|________|________|________|________|________||________|
   |            |        |        |        |        |        |        |        |        |        |        |        |            |   |        |
-  |            |        |        |        |        |        |  LEFT  |  DOWN  |   UP   | RIGHT  |        |        |            |   |  MUTE  |
+  |  UMAPPER   |        |        |        |        |        |  LEFT  |  DOWN  |   UP   | RIGHT  |        |        |            |   |  MUTE  |
   |____________|________|________|________|________|________|________|________|________|________|________|________|____________|___|________|
   |                |        |        |        |        |        |        |        |        |        |        |            |        |
   |                |        |        |        |        |        |        |        |        |        |        |            |  PGUP  |
@@ -80,7 +85,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     QK_BOOT,   _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______,    KC_MPLY,
     _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, RGB_TOG, RGB_VAD, RGB_VAI, _______,    KC_VOLU,
     KC_PSCR,   _______, _______, _______, _______, _______, KC_HOME, KC_PGDN, KC_PGUP, KC_END,  _______, _______, _______, _______,  KC_VOLD,
-      _______,   _______, _______, _______, _______, _______, KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, _______, _______, _______,         KC_MUTE,
+      UMAPPER_TOG, _______, _______, _______, _______, _______, KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, _______, _______, _______,         KC_MUTE,
       _______,     _______, _______, _______, _______, _______, _______, _______, _______, _______, _______,     _______,   KC_PGUP,
       _______,   _______, _______, _______, _______,          _______,        _______, _______, _______,           KC_HOME, KC_PGDN, KC_END
   ),
@@ -103,3 +108,30 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
       _______,   _______, _______, _______, _______,          _______,        _______, _______, _______,           _______, _______, _______
   ),
 };
+
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    switch (keycode) {
+        case UMAPPER_TOG:
+            if (record->event.pressed) {
+                umapper_set_enabled(!umapper_is_enabled());
+            }
+            return false;
+    }
+
+    return true;
+}
+
+#ifdef RGB_MATRIX_ENABLE
+// Light the Caps Lock key green when umapper is on and red when it is off,
+// following the current brightness
+bool rgb_matrix_indicators_user(void) {
+    uint8_t led = g_led_config.matrix_co[3][0];
+    uint8_t v   = rgb_matrix_config.hsv.v;
+    if (umapper_is_enabled()) {
+        rgb_matrix_set_color(led, 0, v, 0);
+    } else {
+        rgb_matrix_set_color(led, v, 0, 0);
+    }
+    return false;
+}
+#endif  // RGB_MATRIX_ENABLE
